@@ -4,7 +4,7 @@
 
 ### Combine multiple GitHub contribution graphs into one embeddable SVG heatmap
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Visit%20Site-4ade80?style=for-the-badge&logo=vercel&logoColor=white)](https://github-contribution-merger.apoorvdarshan.com)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Visit%20Site-4ade80?style=for-the-badge&logo=cloudflare&logoColor=white)](https://github-contribution-merger.apoorvdarshan.com)
 [![GitHub Stars](https://img.shields.io/github/stars/apoorvdarshan/github-readme-contribution-merger?style=for-the-badge&logo=github&color=39d353)](https://github.com/apoorvdarshan/github-readme-contribution-merger/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
@@ -32,7 +32,7 @@ A **free, open-source tool** that fetches GitHub contribution data for multiple 
 - **8 built-in themes** — github, github-dark, blue, purple, orange + dark variants
 - **Interactive builder** — visual UI to configure and preview before copying
 - **Instant embed** — copy Markdown/HTML snippets, paste into your README
-- **Serverless** — deploys on Vercel with zero config
+- **Serverless** — runs on Cloudflare Workers at the edge
 - **Fast** — 3-layer caching (CDN + in-memory SVG + per-user data), 5-min TTL
 
 ---
@@ -174,8 +174,9 @@ Use the `colors` param to specify your own hex colors instead of a preset theme.
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+ (required by Wrangler, the Cloudflare Workers CLI)
 - A GitHub personal access token ([create one here](https://github.com/settings/tokens)) — no special scopes needed
+- A Cloudflare account (only needed to deploy)
 
 ### Setup
 
@@ -188,15 +189,19 @@ npm install
 cp .env.example .env
 # Edit .env → GITHUB_TOKEN=ghp_your_token_here
 
-npx vercel dev
+npm run dev
 ```
 
-### Deploy to Vercel
+The dev server runs at `http://localhost:8787`.
 
-1. Push the repo to GitHub
-2. Import the project in [Vercel](https://vercel.com)
-3. Add `GITHUB_TOKEN` as an environment variable
-4. Deploy — done!
+### Deploy to Cloudflare Workers
+
+1. In `wrangler.jsonc`, change `name` and the custom domain in `routes` to your own (or remove `routes` and set `workers_dev` to `true` to use a `workers.dev` URL)
+2. Log in: `npx wrangler login`
+3. Deploy: `npm run deploy`
+4. Add your token as a secret: `npx wrangler secret put GITHUB_TOKEN`
+
+To deploy on every push instead, connect the repository with [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) (build command `npm run build`, deploy command `npx wrangler deploy`).
 
 ---
 
@@ -205,13 +210,13 @@ npx vercel dev
 1. Fetches the last 12 months of contribution data for each user via GitHub's GraphQL API
 2. Merges contributions by date (summing counts or tracking per-user breakdowns)
 3. Renders a GitHub-style SVG heatmap with month/day labels, tooltips, and a legend
-4. Caches responses at multiple levels (Vercel CDN, in-memory SVG, in-memory per-user data) with 5-minute TTL
+4. Caches responses at multiple levels (Cloudflare edge cache, in-memory SVG, in-memory per-user data) with 5-minute TTL
 
 ### Tech Stack
 
-- **Runtime**: Node.js 18+ (serverless on Vercel)
+- **Runtime**: Cloudflare Workers (with `nodejs_compat`)
 - **Language**: TypeScript
-- **Dependencies**: Zero external runtime deps (only `@vercel/node`)
+- **Dependencies**: Zero runtime dependencies (dev tooling only: TypeScript, Wrangler and type definitions)
 - **Frontend**: Single HTML file, zero frameworks, pure CSS/JS
 
 ---

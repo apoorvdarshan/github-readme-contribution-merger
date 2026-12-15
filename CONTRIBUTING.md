@@ -21,13 +21,14 @@ Thanks for your interest in contributing! Here's how to get started.
    ```
 5. Start the dev server:
    ```bash
-   npx vercel dev
+   npm run dev
    ```
 
 ## Project Structure
 
 ```
-api/merge.ts          → Vercel serverless entry point
+worker/index.ts       → Cloudflare Worker entry point (routing, edge cache, static assets)
+api/merge.ts          → /api/merge request handler
 src/types.ts          → Shared TypeScript interfaces
 src/github.ts         → GitHub GraphQL API client
 src/merger.ts         → Contribution merging logic
@@ -40,13 +41,13 @@ public/index.html     → Landing page (single file, no frameworks)
 ## Development
 
 - Run `npm run build` to type-check with TypeScript
-- Run `npx vercel dev` to start the local dev server
-- The landing page is at `http://localhost:3000`
-- The API endpoint is at `http://localhost:3000/api/merge`
+- Run `npm run dev` to start the local dev server (Wrangler)
+- The landing page is at `http://localhost:8787`
+- The API endpoint is at `http://localhost:8787/api/merge`
 
 ## Guidelines
 
-- **Zero external runtime dependencies** — keep it that way. Only `@vercel/node` is allowed.
+- **Zero external runtime dependencies** — keep it that way. Only dev tooling (TypeScript, Wrangler and type definitions) belongs in `devDependencies`.
 - **Single-file frontend** — `public/index.html` contains all HTML, CSS, and JS. No build step, no frameworks.
 - **Keep it simple** — avoid over-engineering. Small, focused changes are preferred.
 - **Test your changes** — verify the API returns valid SVGs and the landing page works on both desktop and mobile.
