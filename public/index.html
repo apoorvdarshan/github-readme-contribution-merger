@@ -798,6 +798,34 @@
     .footer-link svg { width: 12px; height: 12px; fill: currentColor; flex-shrink: 0; opacity: 0.6; }
     .footer-link:hover svg { opacity: 1; }
 
+    /* Visitor count: its line is reserved up front and fades in once the count loads, so nothing shifts */
+    .footer-visits {
+      min-height: 1rem;
+      margin-top: 0.7rem;
+      font-size: 0.66rem;
+      line-height: 1rem;
+      letter-spacing: 0.02em;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .footer-visits.loaded { opacity: 1; }
+    .footer-visits.loaded::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 1.5px;
+      background: rgba(57,211,83,0.7);
+      box-shadow: 0 0 6px rgba(57,211,83,0.35);
+      flex-shrink: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .footer-visits { transition: none; }
+    }
+
     /* ── Responsive ── */
     @media (max-width: 600px) {
       .header { padding: 2.5rem 1rem 1.5rem; }
@@ -836,6 +864,8 @@
       .footer-links { gap: 0.4rem; }
       .footer-link { font-size: 0.6rem; padding: 0.2rem 0.4rem; }
       .footer-link svg { width: 9px; height: 9px; }
+      .footer-visits { margin-top: 0.55rem; font-size: 0.6rem; gap: 0.35rem; }
+      .footer-visits.loaded::before { width: 5px; height: 5px; }
     }
   </style>
   <script type="application/ld+json">
@@ -988,6 +1018,7 @@
           Support this project
         </a>
       </div>
+      <p class="footer-visits" id="footer-visits"></p>
     </footer>
   </div>
 
@@ -1237,6 +1268,39 @@
 
     updateColorPickers();
     updateUrl();
+  </script>
+  <script>
+    // Public visitor count from visits.apoorvdarshan.com, shown in the footer once it loads.
+    // Counts this browser at most once a day (later loads only read the count) and runs only on the deployed site.
+    (function () {
+      var el = document.getElementById('footer-visits');
+      if (!el || !window.fetch) return;
+      try {
+        if (location.protocol !== 'https:' || /^(localhost|127\.|\[::1\])/.test(location.hostname)) return;
+      } catch (e) {
+        return;
+      }
+      var today = new Date().toISOString().slice(0, 10);
+      var counted;
+      try {
+        counted = localStorage.getItem('visit-day') === today;
+      } catch (e) {
+        counted = true; // storage blocked: only read the count, so this browser can't inflate it
+      }
+      fetch('https://visits.apoorvdarshan.com/v1/github-readme-contribution-merger', {
+        method: counted ? 'GET' : 'POST',
+        headers: { Accept: 'application/json' },
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          var n = d && d.visits;
+          if (typeof n !== 'number' || !isFinite(n) || n <= 0) return;
+          try { localStorage.setItem('visit-day', today); } catch (e) { /* ignore */ }
+          el.textContent = new Intl.NumberFormat('en-US').format(n) + (n === 1 ? ' visitor' : ' visitors');
+          el.classList.add('loaded');
+        })
+        .catch(function () {});
+    })();
   </script>
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
