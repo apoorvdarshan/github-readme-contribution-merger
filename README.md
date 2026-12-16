@@ -2,9 +2,10 @@
 
 # GitHub Readme Contribution Merger
 
-### Combine multiple GitHub contribution graphs into one embeddable SVG heatmap
+Combine up to 10 GitHub contribution calendars in one SVG for your profile, team README, or website.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Visit%20Site-4ade80?style=for-the-badge&logo=cloudflare&logoColor=white)](https://github-contribution-merger.apoorvdarshan.com)
+**[Build your graph](https://github-contribution-merger.apoorvdarshan.com)** · [API reference](#api-reference) · [Self-hosting](#self-hosting)
+
 [![GitHub Stars](https://img.shields.io/github/stars/apoorvdarshan/github-readme-contribution-merger?style=for-the-badge&logo=github&color=39d353)](https://github.com/apoorvdarshan/github-readme-contribution-merger/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
@@ -12,52 +13,42 @@
 
 ![Merged Contribution Graph](https://github-contribution-merger.apoorvdarshan.com/api/merge?users=gvanrossum,apoorvdarshan&colors=39d353,58a6ff&mode=overlay)
 
-*Overlay mode with custom colors*
+*Green: gvanrossum · Blue: apoorvdarshan. Each active day takes the color of the person who contributed most.*
 
 </div>
 
----
+## Quick start
 
-## What is this?
+Paste this into your README to reproduce the graph above. Replace the two usernames with your own choices, keeping the colors in the same order.
 
-A **free, open-source tool** that fetches GitHub contribution data for multiple users, merges it, and renders a combined **SVG heatmap** you can embed directly in your GitHub README, profile, or any Markdown/HTML page.
-
-**No signup required. No API keys for end users. Just paste a URL.**
-
-### Key Features
-
-- **Merge multiple users** — combine 2-10 GitHub contribution graphs into one
-- **Sum & Overlay modes** — total contributions or color-coded per user
-- **Custom colors** — pick any hex color, auto-generates 4 intensity levels
-- **8 built-in themes** — github, github-dark, blue, purple, orange + dark variants
-- **Interactive builder** — visual UI to configure and preview before copying
-- **Instant embed** — copy Markdown/HTML snippets, paste into your README
-- **Serverless** — runs on Cloudflare Workers at the edge
-- **Fast** — 3-layer caching (CDN + in-memory SVG + per-user data), 5-min TTL
-
----
-
-## Quick Start
-
-### 1. Use the Interactive Builder (Recommended)
-
-Visit **[github-contribution-merger.apoorvdarshan.com](https://github-contribution-merger.apoorvdarshan.com)** to build your embed link visually — pick usernames, modes, colors, and preview the result before copying.
-
-### 2. Or paste a URL directly
-
-**Markdown:**
 ```markdown
-![Contributions](https://github-contribution-merger.apoorvdarshan.com/api/merge?users=YOUR_USERNAME,FRIEND_USERNAME)
+![GitHub contributions by gvanrossum and apoorvdarshan](https://github-contribution-merger.apoorvdarshan.com/api/merge?users=gvanrossum,apoorvdarshan&colors=39d353,58a6ff&mode=overlay)
 ```
 
-**HTML:**
+Prefer a visual preview? The free [interactive builder](https://github-contribution-merger.apoorvdarshan.com) generates Markdown and HTML embeds without a signup or API key.
+
+## How to read a square
+
+Suppose the first account made six contributions on Tuesday and the second made four.
+
+| Mode | Tuesday’s square | What determines the shade? |
+| --- | --- | --- |
+| [Sum](https://github-contribution-merger.apoorvdarshan.com/api/merge?users=gvanrossum,apoorvdarshan) (default) | Shows a combined count of 10. | The daily total compared with the busiest combined day. |
+| [Overlay](https://github-contribution-merger.apoorvdarshan.com/api/merge?users=gvanrossum,apoorvdarshan&mode=overlay) | Uses the first account’s color. | That account’s six contributions compared with its own busiest day. |
+
+In overlay mode, ties go to the first tied account in the URL. [Open the SVG directly](https://github-contribution-merger.apoorvdarshan.com/api/merge?users=gvanrossum,apoorvdarshan&colors=39d353,58a6ff&mode=overlay) and hover over a square to see the date, total, and individual counts.
+
+For a combined total on a website, use the default mode:
+
 ```html
-<img src="https://github-contribution-merger.apoorvdarshan.com/api/merge?users=YOUR_USERNAME,FRIEND_USERNAME" alt="Merged GitHub contributions" />
+<img src="https://github-contribution-merger.apoorvdarshan.com/api/merge?users=gvanrossum,apoorvdarshan" alt="Combined GitHub contributions by gvanrossum and apoorvdarshan" />
 ```
-
----
 
 ## Examples
+
+<details>
+<summary>Compare eight live graphs with different modes, themes, and colors</summary>
+
 
 <table>
 <tr>
@@ -83,7 +74,7 @@ Visit **[github-contribution-merger.apoorvdarshan.com](https://github-contributi
 <tr>
 <td align="center">
 
-![Custom Colors](https://github-contribution-merger.apoorvdarshan.com/api/merge?users=gvanrossum,apoorvdarshan&colors=ff6b6b,4ecdc4)
+![Sum mode using the first custom color](https://github-contribution-merger.apoorvdarshan.com/api/merge?users=gvanrossum,apoorvdarshan&colors=ff6b6b,4ecdc4)
 
 </td>
 <td align="center">
@@ -126,30 +117,32 @@ Visit **[github-contribution-merger.apoorvdarshan.com](https://github-contributi
 </tr>
 </table>
 
+</details>
+
 ---
 
 ## API Reference
 
 ### `GET /api/merge`
 
-Returns an SVG image of the merged contribution graph.
+Returns an SVG image (`image/svg+xml`). Supply **1–10 usernames** using `users` or numbered parameters such as `user1` and `user2`. Exact duplicates are removed in order.
 
 ### Parameters
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `users` | Yes* | — | Comma-separated GitHub usernames (e.g., `users=user1,user2`) |
-| `user1`, `user2`, ... | Yes* | — | Alternative: individual username params |
+| `users` | Either format | — | Comma-separated usernames, e.g. `users=gvanrossum,apoorvdarshan` |
+| `user1` … `user10` | Either format | — | One username per parameter |
 | `mode` | No | `sum` | `sum` — combined total; `overlay` — color by dominant contributor |
 | `theme` | No | `github` | Preset color theme (see below) |
 | `colors` | No | — | Comma-separated 6-char hex colors (no `#`), one per user. Overrides `theme`. |
 | `bg` | No | `dark` | Background mode when using `colors`: `light` or `dark` |
 
-*Provide either `users` or `user1`+`user2`+... At least 2 usernames required (max 10).
+If some accounts fail to load, the SVG still renders with a warning. The response includes the missing usernames in `X-Failed-Users` (HTTP 200). If all lookups fail, the API returns an error SVG (HTTP 502). Check for HTTP 400 if a username or hex color is invalid.
 
 ### Custom Colors
 
-Use the `colors` param to specify your own hex colors instead of a preset theme. Each color maps to the user at the same position in `users`.
+Use the `colors` param to specify your own hex colors instead of a preset theme. Colors follow the order of the accounts that loaded successfully.
 
 - **Sum mode**: only the first color is used (4 intensity levels are auto-generated)
 - **Overlay mode**: each user gets their own 4-level palette generated from their color
@@ -183,16 +176,17 @@ Use the `colors` param to specify your own hex colors instead of a preset theme.
 ```bash
 git clone https://github.com/apoorvdarshan/github-readme-contribution-merger.git
 cd github-readme-contribution-merger
-npm install
-
-# Add your GitHub token
+npm ci
 cp .env.example .env
-# Edit .env → GITHUB_TOKEN=ghp_your_token_here
+```
 
+Set `GITHUB_TOKEN` in the ignored `.env` file. Keep it on the server and out of embed URLs. Then start Wrangler:
+
+```bash
 npm run dev
 ```
 
-The dev server runs at `http://localhost:8787`.
+Open the [local builder](http://localhost:8787) or [preview a local SVG](http://localhost:8787/api/merge?users=gvanrossum,apoorvdarshan). Run `npm run build` to type-check the project.
 
 ### Deploy to Cloudflare Workers
 
@@ -223,7 +217,7 @@ To deploy on every push instead, connect the repository with [Workers Builds](ht
 
 ## Contributing
 
-Contributions are welcome! Feel free to open issues or submit pull requests.
+See the [contribution guide](CONTRIBUTING.md) for the project layout and pull request checklist. [Report a bug](https://github.com/apoorvdarshan/github-readme-contribution-merger/issues) or follow the [security policy](SECURITY.md) to report a vulnerability privately.
 
 If you find this useful, please give it a **star** — it helps others discover the project.
 
