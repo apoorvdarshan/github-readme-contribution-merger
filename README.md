@@ -32,7 +32,7 @@ A **free, open-source tool** that fetches GitHub contribution data for multiple 
 - **8 built-in themes** — github, github-dark, blue, purple, orange + dark variants
 - **Interactive builder** — visual UI to configure and preview before copying
 - **Instant embed** — copy Markdown/HTML snippets, paste into your README
-- **Serverless** — runs on Cloudflare Workers at the edge
+- **Host it anywhere** — Docker, Node.js or Cloudflare Workers, or just use the hosted one
 - **Fast** — 3-layer caching (CDN + in-memory SVG + per-user data), 5-min TTL
 
 ---
@@ -53,6 +53,14 @@ Visit **[github-contribution-merger.apoorvdarshan.com](https://github-contributi
 **HTML:**
 ```html
 <img src="https://github-contribution-merger.apoorvdarshan.com/api/merge?users=YOUR_USERNAME,FRIEND_USERNAME" alt="Merged GitHub contributions" />
+```
+
+### 3. Or make the file yourself
+
+With [Node.js](https://nodejs.org) 20 or newer and the [GitHub CLI](https://cli.github.com) signed in, or a token without any scopes in `GITHUB_TOKEN`:
+
+```bash
+npx github-contribution-merger YOUR_USERNAME FRIEND_USERNAME --mode overlay --out graph.svg
 ```
 
 ---
@@ -172,13 +180,25 @@ Use the `colors` param to specify your own hex colors instead of a preset theme.
 
 ## Self-Hosting
 
-### Prerequisites
+You need a GitHub personal access token ([create one here](https://github.com/settings/tokens)), without any scopes. Both of these serve the builder and `/api/merge` at `http://localhost:8080`:
+
+```bash
+# Docker (amd64 and arm64)
+docker run -p 8080:8080 -e GITHUB_TOKEN=your_token apoorvdarshan/github-contribution-merger
+
+# Node.js 20+
+GITHUB_TOKEN=your_token npx github-contribution-merger serve
+```
+
+`PORT` and `HOST` change where it listens. `npx github-contribution-merger --help` lists the rest. The page has no visitor counter or tracking.
+
+### On Cloudflare Workers
+
+You need:
 
 - Node.js 22+ (required by Wrangler, the Cloudflare Workers CLI)
 - A GitHub personal access token ([create one here](https://github.com/settings/tokens)) — no special scopes needed
 - A Cloudflare account (only needed to deploy)
-
-### Setup
 
 ```bash
 git clone https://github.com/apoorvdarshan/github-readme-contribution-merger.git
@@ -194,7 +214,7 @@ npm run dev
 
 The dev server runs at `http://localhost:8787`.
 
-### Deploy to Cloudflare Workers
+To deploy:
 
 1. In `wrangler.jsonc`, change `name` and the custom domain in `routes` to your own (or remove `routes` and set `workers_dev` to `true` to use a `workers.dev` URL)
 2. Log in: `npx wrangler login`
@@ -214,7 +234,7 @@ To deploy on every push instead, connect the repository with [Workers Builds](ht
 
 ### Tech Stack
 
-- **Runtime**: Cloudflare Workers (with `nodejs_compat`)
+- **Runtime**: Cloudflare Workers (with `nodejs_compat`), Node.js 20+ or Docker
 - **Language**: TypeScript
 - **Dependencies**: Zero runtime dependencies (dev tooling only: TypeScript, Wrangler and type definitions)
 - **Frontend**: Single HTML file, zero frameworks, pure CSS/JS

@@ -1,0 +1,135 @@
+# Manual only. Tests the package, then publishes it to GitHub Releases, npm and Docker Hub.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version X.Y.Z, matching package.json
+        type: string
+        required: true
+      publish:
+        description: Publish after the tests pass (off = dry run)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - name: Pack only the public files
+        run: |
+          [ "$(jq -r .version package.json)" = "$VERSION" ]
+          mkdir "$RUNNER_TEMP/dist"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/dist"
+          tar -tzf "$RUNNER_TEMP/dist/github-contribution-merger-$VERSION.tgz" | sort > "$RUNNER_TEMP/files"
+          printf 'package/%s\n' LICENSE README.md package.json dist/public/index.html dist/api/merge.js \
+            dist/node/{cli,render,server}.js dist/src/{cache,github,merger,svg,themes,types}.js | sort | diff - "$RUNNER_TEMP/files"
+      - name: Install it like a user and check it starts
+        run: |
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try" && npm init -y > /dev/null
+          npm install --ignore-scripts "$RUNNER_TEMP/dist/github-contribution-merger-$VERSION.tgz"
+          [ "$(npx github-contribution-merger --version)" = "github-contribution-merger $VERSION" ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-dist
+          path: ${{ runner.temp }}/dist/*.tgz
+          if-no-files-found: error
+
+  image:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image and check that it serves the page
+        env:
+          GITHUB_TOKEN: made-up
+        run: |
+          docker build -t merger .
+          docker run -d --name merger -p 8080:8080 -e GITHUB_TOKEN merger
+          curl --fail --silent --retry 10 --retry-all-errors --retry-delay 1 --output page.html http://localhost:8080/
+          grep -q "<title>" page.html
+          [ "$(docker exec merger id -u)" != 0 ]
+          docker rm -f merger
+
+  github-release:
+    needs: image
+    permissions:
+      contents: write
+      actions: read
+    uses: apoorvdarshan/store-release/.github/workflows/publish-github.yml@af5f94699320dac3014ce4381b284ae405a243c5 # v0.7.0
+    with:
+      version: ${{ inputs.version }}
+      artifact: npm-dist
+      dry-run: ${{ !inputs.publish }}
+
+  npm:
+    needs: github-release
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: apoorvdarshan/store-release/.github/workflows/publish-npm.yml@af5f94699320dac3014ce4381b284ae405a243c5 # v0.7.0
+    with:
+      version: ${{ inputs.version }}
+      artifact: npm-dist
+      package: github-contribution-merger
+      dry-run: ${{ !inputs.publish }}
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  docker:
+    if: inputs.publish
+    needs: github-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: docker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: apoorvdarshan
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: |
+            apoorvdarshan/github-contribution-merger:${{ inputs.version }}
+            apoorvdarshan/github-contribution-merger:latest
+          labels: |
+            org.opencontainers.image.title=GitHub Contribution Merger
+            org.opencontainers.image.description=Merge the contribution graphs of several GitHub users into one SVG.
+            org.opencontainers.image.source=https://github.com/apoorvdarshan/github-readme-contribution-merger
+            org.opencontainers.image.version=${{ inputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=MIT

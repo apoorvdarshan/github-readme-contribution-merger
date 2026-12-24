@@ -1,15 +1,42 @@
 {
-  "name": "github-readme-contribution-merger",
+  "name": "github-contribution-merger",
   "version": "1.0.0",
-  "description": "Merge GitHub contribution graphs for multiple users into a single SVG heatmap",
-  "private": true,
+  "description": "Merge the contribution graphs of several GitHub users into one SVG for your README. Command line, self-hosted server and Docker.",
+  "keywords": [
+    "github",
+    "contributions",
+    "contribution-graph",
+    "readme",
+    "profile-readme",
+    "svg",
+    "heatmap",
+    "cli"
+  ],
+  "homepage": "https://github-contribution-merger.apoorvdarshan.com",
+  "bugs": "https://github.com/apoorvdarshan/github-readme-contribution-merger/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/apoorvdarshan/github-readme-contribution-merger.git"
+  },
+  "author": "Apoorv Darshan",
+  "license": "MIT",
+  "bin": {
+    "github-contribution-merger": "dist/node/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc --noEmit",
+    "build:node": "node node/build.mjs",
+    "test": "npm run build:node && node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy"
   },
-  "license": "MIT",
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260710.1",
     "@types/node": "^26.1.1",

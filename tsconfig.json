@@ -14,6 +14,6 @@
     "types": ["node", "@cloudflare/workers-types"],
     "lib": ["ES2022", "DOM"]
   },
-  "include": ["src/**/*.ts", "api/**/*.ts", "worker/**/*.ts"],
+  "include": ["src/**/*.ts", "api/**/*.ts", "worker/**/*.ts", "node/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }
